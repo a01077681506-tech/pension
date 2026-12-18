@@ -18,11 +18,15 @@
 - Spring Boot **4.2** / Java 21 / Gradle (`./gradlew`)
 - PostgreSQL 17 (Docker, `docker-compose.yml`). PostGIS는 쓰지 않는다. 네모 = 숫자 4개(south, west, north, east)
 - JPA + **Flyway** (`src/main/resources/db/migration/V*.sql`)
-- 화면: 순수 HTML/CSS/JS (`src/main/resources/static/`). Leaflet 1.9.4, Leaflet-Geoman 2.17.0 (CDN). Node.js 없음(설치 안 됨)
-  - ⏭ React 로 옮기기로 결정 (2026-12-17). 순서(Git ✅ → 코드 리뷰 → React)는 `docs/PROGRESS.md`의 "다음 세션 할 일" 참고
+- 화면(지금): 순수 HTML/CSS/JS (`src/main/resources/static/`). Leaflet 1.9.4, Leaflet-Geoman 2.17.0 (CDN)
+- 화면(옮기는 중): **React 19 + Vite** (`frontend/`). Node.js LTS 설치됨(`C:\Program Files\nodejs\`)
+  - `npm run build` → `src/main/resources/static/react/`(Git 에 안 올림) → http://localhost:8080/react/
+  - `npm run dev` → http://localhost:5173/react/ (`/api`는 8080 으로 전달). 다 옮기면 `/react/` 대신 `/`로 바꾸고 옛 화면을 지운다
+  - 터미널에서 `node`가 안 잡히면 창을 새로 열거나 Bash 에서 `export PATH="/c/Program Files/nodejs:$PATH"`
 - 배경지도·주소 검색: V-World (키는 `application-local.properties`)
 
 ## 실행
+새 PC 에서 처음 켤 때(설치·비밀값 파일·DB 옮기기)는 `docs/SETUP.md`.
 ```
 docker compose up -d        # DB (Rancher Desktop 이 켜져 있어야 함, 엔진 = dockerd/moby)
 ./gradlew bootRun           # http://localhost:8080

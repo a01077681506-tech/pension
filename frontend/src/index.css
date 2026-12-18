@@ -1,0 +1,29 @@
+/* 뼈대 단계의 최소한의 모양. 디자인은 UI 라이브러리를 고른 뒤에 한다 */
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+  background: #f3f4f6;
+}
+
+.card {
+  max-width: 360px;
+  margin: 48px auto;
+  padding: 24px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+h1 { font-size: 20px; margin: 0 0 8px; }
+h2 { font-size: 16px; margin: 8px 0 0; }
+ul { margin: 0; padding-left: 20px; }
+input, button { font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid #d1d5db; }
+button { background: #2563eb; color: white; border: none; cursor: pointer; }
+button:disabled { opacity: 0.6; }
+
+.error { color: #dc2626; margin: 0; }
+.muted { color: #6b7280; }
+.center { text-align: center; margin-top: 48px; }

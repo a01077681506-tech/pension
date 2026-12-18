@@ -103,7 +103,7 @@ class StatusServiceTest {
         statuses.changeStatus(admin, r.id(), new StatusChangeRequest(done, null));   // 같은 상태 다시
 
         assertEquals(done, statusOf(r));
-        var list = history.findByRoomIdOrderByChangedAtDescIdDesc(r.id());
+        var list = history.findTop50ByRoomIdOrderByChangedAtDescIdDesc(r.id());
         assertEquals(1, list.size());
         assertEquals("테스트관리자", list.getFirst().getChangedByName(), "누가 바꿨는지 기록");
     }
@@ -139,7 +139,7 @@ class StatusServiceTest {
         statuses.expireDueStatuses();
         assertEquals(todo, statusOf(r), "종료일이 되면 청소 전");
 
-        var last = history.findByRoomIdOrderByChangedAtDescIdDesc(r.id()).getFirst();
+        var last = history.findTop50ByRoomIdOrderByChangedAtDescIdDesc(r.id()).getFirst();
         assertEquals(RoomStatusHistory.Reason.AUTO_EXPIRE, last.getReason());
         assertNull(last.getChangedByName(), "자동 복귀는 사람이 없다");
     }

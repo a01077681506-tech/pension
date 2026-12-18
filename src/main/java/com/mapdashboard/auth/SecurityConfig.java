@@ -49,7 +49,7 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
                 // 화면 파일은 누구나 받을 수 있다 (안에 비밀이 없음. 데이터는 전부 /api 뒤에 있다)
-                .requestMatchers("/", "/index.html", "/login.html", "/css/**", "/js/**", "/favicon.ico", "/error",
+                .requestMatchers("/", "/index.html", "/login.html", "/css/**", "/js/**", "/react/**", "/favicon.ico", "/error",
                                  "/api/csrf").permitAll()
                 // 청소부·알바도 할 수 있는 것: 조회, 호실 상태 바꾸기, 내 비밀번호 바꾸기
                 //  (어느 숙소인지는 PlaceAccess 가 한 번 더 본다: 배정된 숙소만)

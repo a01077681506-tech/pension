@@ -1,21 +1,9 @@
-HELP.md
+### Gradle (빌드 결과) ###
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
 .idea
@@ -26,18 +14,17 @@ out/
 !**/src/main/**/out/
 !**/src/test/**/out/
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
 ### VS Code ###
 .vscode/
 
 ### Mac OS ###
 .DS_Store
+
+### React 화면 (frontend/) ###
+# npm 이 내려받은 부품: package.json 만 있으면 `npm install` 로 다시 받을 수 있다
+node_modules/
+# React 빌드 결과 (npm run build 가 만든다. 소스가 아니라 결과물)
+src/main/resources/static/react/
 
 ### 로컬 비밀 설정 ###
 application-local.properties
