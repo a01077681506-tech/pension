@@ -2,7 +2,7 @@ package com.mapdashboard.status;
 
 import com.mapdashboard.auth.LoginUser;
 import com.mapdashboard.common.ApiException;
-import com.mapdashboard.live.LiveEvents.PartTimersLocked;
+import com.mapdashboard.live.LiveEvents.WorkersLoggedOut;
 import com.mapdashboard.live.LiveEvents.RoomChanged;
 import com.mapdashboard.place.PlaceDtos.RoomResponse;
 import com.mapdashboard.place.PlaceAccess;
@@ -30,7 +30,8 @@ import java.util.Objects;
  *
  *  - 상태를 바꿀 때마다 이력(room_status_history)을 한 줄 남긴다
  *  - SKIP(연박 등) 종료일이 되면 기본 상태(청소 전)로 자동 복귀
- *  - 관리자 "초기화": 청소 중·청소 완료 → 청소 전 (연박·작업 제외는 그대로) + 그 팀의 알바 계정 전부 잠금
+ *  - 관리자 "초기화": 청소 중·청소 완료 → 청소 전 (연박·작업 제외는 그대로)
+ *    + 그 팀의 청소부·알바 모두 로그아웃, 알바 계정은 잠금
  *  - 누가 바꿨는지(changed_by) 함께 기록한다. 자동 복귀는 사람이 없으므로 비워 둔다
  */
 @Service
@@ -85,7 +86,9 @@ public class StatusService {
 
     /**
      * 숙소 전체 초기화: 청소 중·완료 → 기본 상태. SKIP(연박·작업 제외)과 이미 TODO 인 호실은 그대로.
-     * 하루 일이 끝났다는 뜻이므로 이 관리자의 알바 계정도 모두 잠근다 (관리자가 다시 풀어 준다).
+     * 하루 일이 끝났다는 뜻이므로
+     *  - 그 팀의 청소부·알바를 모두 로그아웃시킨다 (관리자는 그대로. 청소부는 다시 로그인하면 된다)
+     *  - 알바 계정은 잠근다 (관리자가 다시 풀어 준다)
      */
     public ResetResult resetPlace(LoginUser me, Long placeId) {
         access.managedPlace(me, placeId);   // 관리자 + 내 숙소만
@@ -98,8 +101,9 @@ public class StatusService {
                 changed++;
             }
         }
-        int locked = users.lockPartTimersOf(me.teamId());   // 우리 팀의 알바 전부
-        if (locked > 0) events.publishEvent(new PartTimersLocked(me.teamId()));   // 로그인해 있던 알바의 실시간 연결도 끊는다
+        int locked = users.lockPartTimersOf(me.teamId());              // 우리 팀의 알바 전부
+        users.revokeWorkerSessionsOf(me.teamId(), clock.instant());     // 우리 팀의 청소부·알바 로그아웃
+        events.publishEvent(new WorkersLoggedOut(me.teamId()));         // 열려 있던 실시간 연결도 끊는다
         return new ResetResult(changed, locked);
     }
 

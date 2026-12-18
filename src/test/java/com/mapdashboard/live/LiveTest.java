@@ -3,9 +3,9 @@ package com.mapdashboard.live;
 import com.mapdashboard.TestUsers;
 import com.mapdashboard.auth.LoginUser;
 import com.mapdashboard.live.LiveEvents.AccountDisabled;
-import com.mapdashboard.live.LiveEvents.PartTimersLocked;
 import com.mapdashboard.live.LiveEvents.RoomChanged;
 import com.mapdashboard.live.LiveEvents.RoomDeleted;
+import com.mapdashboard.live.LiveEvents.WorkersLoggedOut;
 import com.mapdashboard.place.PlaceDtos.PlaceRequest;
 import com.mapdashboard.place.PlaceDtos.RoomRequest;
 import com.mapdashboard.place.PlaceRepository;
@@ -103,12 +103,12 @@ class LiveTest {
     }
 
     @Test
-    void 알바가_잠기면_연결을_끊으라고_알린다() {
+    void 초기화하거나_계정을_잠그면_연결을_끊으라고_알린다() {
         AppUser alba = TestUsers.worker(users, encoder, Role.PART_TIMER, adminEntity);
         AppUser cleaner = TestUsers.worker(users, encoder, Role.CLEANER, adminEntity);
 
         statuses.resetPlace(admin, placeId);
-        assertEquals(adminEntity.getId(), events(PartTimersLocked.class).getFirst().teamId());
+        assertEquals(adminEntity.getId(), events(WorkersLoggedOut.class).getFirst().teamId(), "초기화 → 팀의 청소부·알바 연결 끊기");
 
         accounts.lock(admin, cleaner.getId());
         accounts.delete(admin, alba.getId());

@@ -172,17 +172,22 @@ const LOGIN_REDIRECT = '로그인 화면으로 이동';   // 이 오류는 사�
 async function api(method, url, body) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
 
-  // 상태를 바꾸는 요청(POST·PUT·DELETE)에는 CSRF 토큰을 붙인다 (SecurityConfig 설명 참고)
-  if (method !== 'GET') {
-    if (!readCookie('XSRF-TOKEN')) await fetch('/api/csrf');   // 아직 없으면 먼저 받아 온다
-    headers['X-XSRF-TOKEN'] = readCookie('XSRF-TOKEN') || '';
+  let response;
+  try {
+    // 상태를 바꾸는 요청(POST·PUT·DELETE)에는 CSRF 토큰을 붙인다 (SecurityConfig 설명 참고)
+    if (method !== 'GET') {
+      if (!readCookie('XSRF-TOKEN')) await fetch('/api/csrf');   // 아직 없으면 먼저 받아 온다
+      headers['X-XSRF-TOKEN'] = readCookie('XSRF-TOKEN') || '';
+    }
+    response = await fetch(url, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    // fetch 는 서버에 닿지도 못했을 때(인터넷 끊김·서버 꺼짐) 영어 오류(Failed to fetch)를 던진다 → 한국어로
+    throw new Error('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.');
   }
-
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
 
   // 401 = 로그인이 안 됐거나 풀렸다 (서버가 다시 켜졌거나 오래 쓰지 않아 세션이 끝난 경우)
   if (response.status === 401) {
@@ -545,12 +550,12 @@ async function selectPlace(placeId, { keepView = false } = {}) {
 // 숙소 전체 초기화: 청소 중·완료 → 청소 전 (연박·작업 제외는 그대로)
 async function resetPlaceStatus() {
   const place = currentPlace();
-  if (!confirm(`'${place.name}'의 청소 중·청소 완료 호실을 모두 '청소 전'으로 바꿀까요?\n(연박·작업 제외는 그대로 둡니다)\n\n알바 계정은 모두 잠깁니다.`)) return;
+  if (!confirm(`'${place.name}'의 청소 중·청소 완료 호실을 모두 '청소 전'으로 바꿀까요?\n(연박·작업 제외는 그대로 둡니다)\n\n청소부·알바는 모두 로그아웃되고, 알바 계정은 잠깁니다.`)) return;
   try {
     const result = await api('POST', `/api/places/${place.id}/status-reset`);
     await selectPlace(place.id);   // 바뀐 상태를 다시 불러온다
     const lockedText = result.lockedPartTimers > 0 ? `\n알바 계정 ${result.lockedPartTimers}개를 잠갔습니다. (계정 관리에서 풀 수 있습니다)` : '';
-    alert(`${result.changed}개 호실을 초기화했습니다.${lockedText}`);
+    alert(`${result.changed}개 호실을 초기화했습니다.\n청소부·알바를 모두 로그아웃시켰습니다.${lockedText}`);
   } catch (error) {
     alert(error.message);
   }

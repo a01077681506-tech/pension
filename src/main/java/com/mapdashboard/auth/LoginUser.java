@@ -7,6 +7,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -27,15 +28,24 @@ public class LoginUser implements UserDetails, CredentialsContainer {
     private final Role role;
     private final Long teamId;     // 팀 번호 (= 대표 관리자 id). 같은 팀은 같은 숙소·계정을 본다
     private final boolean locked;
+    private final boolean loginBlocked;   // 관리자가 비밀번호를 5번 틀려 잠시 막힘 (V5)
+    private final Instant loginAt;        // 로그인한 시각. 초기화로 끊어야 하는 세션인지 볼 때 쓴다 (AccountCheckFilter)
     private String passwordHash;   // 로그인 확인이 끝나면 지운다 (eraseCredentials)
 
+    /** 테스트용: 지금 로그인한 것으로 */
     public LoginUser(AppUser user) {
+        this(user, Instant.now());
+    }
+
+    public LoginUser(AppUser user, Instant loginAt) {
         this.id = user.getId();
         this.username = user.getUsername();
         this.displayName = user.getDisplayName();
         this.role = user.getRole();
         this.teamId = user.getTeamId();
         this.locked = user.isLocked();
+        this.loginBlocked = user.isLoginBlocked(loginAt);
+        this.loginAt = loginAt;
         this.passwordHash = user.getPasswordHash();
     }
 
@@ -43,6 +53,7 @@ public class LoginUser implements UserDetails, CredentialsContainer {
     public String displayName() { return displayName; }
     public Role role() { return role; }
     public Long teamId() { return teamId; }
+    public Instant loginAt() { return loginAt; }
     public boolean isAdmin() { return role == Role.ADMIN; }
 
     // ----- Spring Security 가 로그인할 때 묻는 것들 -----
@@ -58,6 +69,12 @@ public class LoginUser implements UserDetails, CredentialsContainer {
 
     /** false 면 비밀번호가 맞아도 로그인을 거절한다 (LockedException) */
     @Override public boolean isAccountNonLocked() { return !locked; }
+
+    /**
+     * false 면 비밀번호가 맞아도 로그인을 거절한다 (DisabledException).
+     * 관리자가 비밀번호를 5번 틀려 10분 동안 막힌 경우에 쓴다. 잠금(locked)과 메시지를 다르게 보여 주려고 따로 둔다
+     */
+    @Override public boolean isEnabled() { return !loginBlocked; }
 
     @Override public void eraseCredentials() { this.passwordHash = null; }
 }

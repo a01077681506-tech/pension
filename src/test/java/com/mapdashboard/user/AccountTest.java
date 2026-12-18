@@ -231,6 +231,25 @@ class AccountTest {
     }
 
     @Test
+    void 초기화하면_청소부도_로그아웃되고_다시_로그인할_수_있다_관리자는_그대로() throws Exception {
+        LoginUser coAdmin = new LoginUser(create(adminA, "ADMIN"));
+        AppUser cleaner = create(adminA, "CLEANER", p1);
+        AppUser otherCleaner = create(adminB, "CLEANER", q);
+        MockHttpSession cleanerSession = login(cleaner.getUsername(), PW, 200);
+        MockHttpSession coAdminSession = login(coAdmin.getUsername(), PW, 200);
+        MockHttpSession otherSession = login(otherCleaner.getUsername(), PW, 200);
+
+        mvc.perform(post("/api/places/" + p1 + "/status-reset").with(as(adminA))).andExpect(status().isOk());
+
+        mvc.perform(get("/api/me").session(cleanerSession)).andExpect(status().isUnauthorized());   // 로그아웃됨
+        mvc.perform(get("/api/me").session(coAdminSession)).andExpect(status().isOk());             // 관리자는 그대로
+        mvc.perform(get("/api/me").session(otherSession)).andExpect(status().isOk());               // 다른 팀은 그대로
+
+        MockHttpSession again = login(cleaner.getUsername(), PW, 200);   // 잠기지는 않았으니 다시 로그인된다
+        mvc.perform(get("/api/me").session(again)).andExpect(status().isOk());
+    }
+
+    @Test
     void 관리자가_비밀번호를_새로_정해_주면_예전_비밀번호는_안_된다() throws Exception {
         AppUser c = create(adminA, "CLEANER");
         mvc.perform(json(put("/api/accounts/" + c.getId() + "/password"), "{\"password\":\"newpass\"}").with(as(adminA)))

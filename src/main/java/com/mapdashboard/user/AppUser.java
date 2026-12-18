@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -52,6 +53,24 @@ public class AppUser {
 
     @Column(nullable = false)
     private boolean locked;
+
+    /** 비밀번호를 연달아 틀린 횟수 (V5). 로그인에 성공하거나 잠금을 풀면 0 */
+    @Column(name = "failed_logins", nullable = false)
+    private int failedLogins;
+
+    /** 관리자가 비밀번호를 5번 틀리면 이 시각까지 로그인을 막는다 (V5) */
+    @Column(name = "login_blocked_until")
+    private Instant loginBlockedUntil;
+
+    /** 이 시각보다 먼저 로그인한 세션은 끊긴다 (V5, 숙소 초기화 때 청소부·알바에게 적는다) */
+    @Column(name = "sessions_revoked_at")
+    private Instant sessionsRevokedAt;
+
+    public static final int MAX_FAILED_LOGINS = 5;
+    public static final Duration ADMIN_LOGIN_BLOCK = Duration.ofMinutes(10);
+
+    /** 비밀번호를 틀렸을 때 결과: 그냥 셈 / 잠김(청소부·알바) / 잠시 막힘(관리자) */
+    public enum FailedLogin { COUNTED, LOCKED, BLOCKED }
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -97,7 +116,39 @@ public class AppUser {
     public Long getTeamId() { return admin == null ? id : admin.getId(); }
 
     public void lock() { this.locked = true; }
-    public void unlock() { this.locked = false; }
+    public void unlock() { this.locked = false; this.failedLogins = 0; }
+
+    // ----- 로그인 시도 제한 (V5) -----
+
+    /** 관리자가 비밀번호를 5번 틀려서 지금 로그인이 막혀 있나 */
+    public boolean isLoginBlocked(Instant now) {
+        return loginBlockedUntil != null && now.isBefore(loginBlockedUntil);
+    }
+
+    /** 비밀번호를 한 번 틀렸다. 5번째면 청소부·알바는 잠그고, 관리자는 10분 동안 막는다 */
+    public FailedLogin recordFailedLogin(Instant now) {
+        failedLogins++;
+        if (failedLogins < MAX_FAILED_LOGINS) return FailedLogin.COUNTED;
+        failedLogins = 0;
+        if (role == Role.ADMIN) {
+            loginBlockedUntil = now.plus(ADMIN_LOGIN_BLOCK);
+            return FailedLogin.BLOCKED;
+        }
+        locked = true;
+        return FailedLogin.LOCKED;
+    }
+
+    public void recordSuccessfulLogin() {
+        failedLogins = 0;
+        loginBlockedUntil = null;
+    }
+
+    public int getFailedLogins() { return failedLogins; }
+
+    /** loginAt 에 로그인한 세션이 (초기화로) 끊겨야 하나 */
+    public boolean isSessionRevoked(Instant loginAt) {
+        return sessionsRevokedAt != null && loginAt.isBefore(sessionsRevokedAt);
+    }
 
     public void rename(String displayName) { this.displayName = displayName; }
     public void changePassword(String passwordHash) { this.passwordHash = passwordHash; }

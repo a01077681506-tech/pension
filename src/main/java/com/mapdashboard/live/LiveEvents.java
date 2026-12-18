@@ -25,6 +25,6 @@ public final class LiveEvents {
     /** 이 계정이 잠기거나 지워졌다 → 연결을 끊는다 */
     public record AccountDisabled(Long userId) {}
 
-    /** 이 팀의 알바가 모두 잠겼다 (초기화) → 알바들의 연결을 끊는다 */
-    public record PartTimersLocked(Long teamId) {}
+    /** 이 팀의 청소부·알바가 모두 로그아웃됐다 (초기화) → 그들의 연결을 끊는다. 관리자는 그대로 */
+    public record WorkersLoggedOut(Long teamId) {}
 }

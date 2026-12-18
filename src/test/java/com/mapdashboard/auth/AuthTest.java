@@ -3,6 +3,7 @@ package com.mapdashboard.auth;
 import com.mapdashboard.TestUsers;
 import com.mapdashboard.user.AppUser;
 import com.mapdashboard.user.AppUserRepository;
+import com.mapdashboard.user.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -92,6 +95,59 @@ class AuthTest {
                         .param("username", admin.getUsername()).param("password", TestUsers.PASSWORD))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("잠긴 계정입니다. 관리자에게 잠금 해제를 요청해 주세요."));
+    }
+
+    // ---------------- 로그인 시도 제한 (5번 틀리면) ----------------
+
+    @Autowired jakarta.persistence.EntityManager em;
+
+    private void loginExpectMessage(String username, String password, String message) throws Exception {
+        mvc.perform(post("/api/login").with(csrf()).param("username", username).param("password", password))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(message));
+    }
+
+    @Test
+    void 청소부가_비밀번호를_5번_틀리면_잠기고_관리자가_풀어주면_다시_된다() throws Exception {
+        AppUser admin = TestUsers.admin(users, encoder);
+        AppUser cleaner = TestUsers.worker(users, encoder, Role.CLEANER, admin);
+        for (int i = 0; i < 4; i++) loginExpectMessage(cleaner.getUsername(), "wrong", "아이디 또는 비밀번호가 맞지 않습니다.");
+        loginExpectMessage(cleaner.getUsername(), "wrong", "비밀번호를 5번 틀려 계정이 잠겼습니다. 관리자에게 잠금 해제를 요청해 주세요.");
+
+        // 맞는 비밀번호도 이제 안 된다
+        loginExpectMessage(cleaner.getUsername(), TestUsers.PASSWORD, "잠긴 계정입니다. 관리자에게 잠금 해제를 요청해 주세요.");
+
+        // 관리자가 풀어 주면 (계정 관리의 "잠금 해제") 다시 로그인되고, 틀린 횟수도 0부터
+        users.findById(cleaner.getId()).orElseThrow().unlock();
+        users.flush();
+        assertEquals(0, users.findById(cleaner.getId()).orElseThrow().getFailedLogins());
+        login(cleaner.getUsername(), TestUsers.PASSWORD, 200);
+    }
+
+    @Test
+    void 로그인에_성공하면_틀린_횟수가_0으로_돌아간다() throws Exception {
+        AppUser admin = TestUsers.admin(users, encoder);
+        AppUser cleaner = TestUsers.worker(users, encoder, Role.CLEANER, admin);
+        for (int i = 0; i < 4; i++) login(cleaner.getUsername(), "wrong", 401);
+        login(cleaner.getUsername(), TestUsers.PASSWORD, 200);
+        for (int i = 0; i < 4; i++) login(cleaner.getUsername(), "wrong", 401);
+        login(cleaner.getUsername(), TestUsers.PASSWORD, 200);   // 연달아 5번이 아니므로 잠기지 않는다
+    }
+
+    @Test
+    void 관리자는_5번_틀리면_잠기지_않고_10분_동안만_막힌다() throws Exception {
+        AppUser admin = TestUsers.admin(users, encoder);
+        String blocked = "비밀번호를 5번 틀려 10분 동안 로그인할 수 없습니다. 잠시 뒤에 다시 시도해 주세요.";
+        for (int i = 0; i < 4; i++) login(admin.getUsername(), "wrong", 401);
+        loginExpectMessage(admin.getUsername(), "wrong", blocked);
+        loginExpectMessage(admin.getUsername(), TestUsers.PASSWORD, blocked);   // 맞는 비밀번호도 10분 동안은 안 됨
+        assertFalse(users.findById(admin.getId()).orElseThrow().isLocked(), "관리자는 잠그지 않는다");
+
+        // 10분이 지났다고 치기: 막힌 시각을 과거로 돌린다
+        users.flush();
+        jdbc.update("UPDATE users SET login_blocked_until = now() - interval '1 minute' WHERE id = ?", admin.getId());
+        em.clear();   // JPA 가 기억하던 옛 값 버리기
+        login(admin.getUsername(), TestUsers.PASSWORD, 200);
     }
 
     @Test

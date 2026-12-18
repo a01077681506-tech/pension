@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +25,15 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Query("UPDATE AppUser u SET u.locked = true WHERE u.admin.id = :teamId "
             + "AND u.role = com.mapdashboard.user.Role.PART_TIMER AND u.locked = false")
     int lockPartTimersOf(Long teamId);
+
+    /**
+     * 이 팀(대표 id)의 청소부·알바를 모두 로그아웃시킨다 (숙소를 초기화할 때. 관리자는 그대로).
+     * 세션을 직접 지울 수는 없어서 "이 시각 전에 로그인한 세션은 무효"라고 적어 둔다 → AccountCheckFilter 가 끊는다
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE AppUser u SET u.sessionsRevokedAt = :now WHERE u.admin.id = :teamId "
+            + "AND u.role <> com.mapdashboard.user.Role.ADMIN")
+    int revokeWorkerSessionsOf(Long teamId, Instant now);
 
     /**
      * 계정 삭제를 DB 에 바로 맡긴다. DB 규칙(V3)이 나머지를 처리한다:

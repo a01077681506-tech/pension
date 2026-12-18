@@ -12,14 +12,14 @@
 - 단계를 끝내면 `docs/PROGRESS.md`를 갱신한다.
 - **가볍게** 유지한다. 지도는 배경(그림판) 용도로만 쓰고, 외부 공간 데이터 조회(필지·건물)는 쓰지 않는다. 사용자가 둘 다 시도해 보고 뺐다.
 - UI 다듬기는 나중으로 미룬다. 실제 사용자 피드백을 받아서 고칠 예정이다.
-- Git: 2026-12-17까지는 쓰지 않았다. **다음 세션에 시작해서 GitHub에 올린다** (사용자 결정). 그 뒤로는 커밋·푸시는 사용자가 요청할 때만.
+- Git: 2026-12-18 시작. GitHub `a01077681506-tech/pension` (`main`). **커밋·푸시는 사용자가 요청할 때만.** 커밋 메시지는 한국어로
 
 ## 기술 스택
 - Spring Boot **4.2** / Java 21 / Gradle (`./gradlew`)
 - PostgreSQL 17 (Docker, `docker-compose.yml`). PostGIS는 쓰지 않는다. 네모 = 숫자 4개(south, west, north, east)
 - JPA + **Flyway** (`src/main/resources/db/migration/V*.sql`)
 - 화면: 순수 HTML/CSS/JS (`src/main/resources/static/`). Leaflet 1.9.4, Leaflet-Geoman 2.17.0 (CDN). Node.js 없음(설치 안 됨)
-  - ⏭ React 로 옮기기로 결정 (2026-12-17). 순서(Git → 코드 리뷰 → React)는 `docs/PROGRESS.md`의 "다음 세션 할 일" 참고
+  - ⏭ React 로 옮기기로 결정 (2026-12-17). 순서(Git ✅ → 코드 리뷰 → React)는 `docs/PROGRESS.md`의 "다음 세션 할 일" 참고
 - 배경지도·주소 검색: V-World (키는 `application-local.properties`)
 
 ## 실행
@@ -33,8 +33,8 @@ docker compose up -d        # DB (Rancher Desktop 이 켜져 있어야 함, 엔�
 ```
 com.mapdashboard
 ├─ config/   ClientConfigController(/api/config), TimeConfig(Clock 빈, Asia/Seoul, @EnableScheduling)
-├─ auth/     SecurityConfig(세션 로그인·CSRF·401/403 JSON), LoginUser(세션에 든 "로그인한 사람"),
-│            LoginUserDetailsService, AuthController(/api/me, /api/csrf), AccountCheckFilter(요청마다 잠김·삭제 확인 → 세션 끊기). 로그인·로그아웃 = /api/login, /api/logout
+├─ auth/     SecurityConfig(세션 로그인·CSRF·401/403 JSON), LoginUser(세션에 든 "로그인한 사람", loginAt), LoginAttemptService(5번 틀리면 잠금·관리자는 10분),
+│            LoginUserDetailsService, AuthController(/api/me, /api/csrf), AccountCheckFilter(요청마다 잠김·삭제·초기화 로그아웃(sessions_revoked_at) 확인 → 세션 끊기). 로그인·로그아웃 = /api/login, /api/logout
 ├─ user/     AppUser(users 표), Role(ADMIN/CLEANER/PART_TIMER), AppUserRepository,
 │            AccountService·AccountController(/api/accounts: 팀 계정 관리, /api/me/password: 내 비밀번호)
 ├─ common/   ApiException(400/404/409) + ApiExceptionHandler → { "message": "한국어 메시지" }

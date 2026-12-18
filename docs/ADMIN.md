@@ -40,8 +40,13 @@ WHERE username = '아이디';
 
 -- 잠금 / 잠금 해제
 UPDATE users SET locked = TRUE  WHERE username = '아이디';
-UPDATE users SET locked = FALSE WHERE username = '아이디';
+UPDATE users SET locked = FALSE, failed_logins = 0 WHERE username = '아이디';
+
+-- 관리자가 비밀번호를 5번 틀려 10분 동안 막혔을 때, 기다리지 않고 바로 풀기
+UPDATE users SET login_blocked_until = NULL, failed_logins = 0 WHERE username = '아이디';
 ```
+
+비밀번호를 연달아 5번 틀리면: 청소부·알바는 잠기고(관리자가 계정 관리에서 풀어 줌), 관리자는 10분 동안 로그인이 막힌다.
 
 대표 관리자 계정은 지우지 않는다. 숙소의 주인(`places.owner_id`)이고 팀원들이 대표를 가리키고 있어서 DB가 삭제를 거절한다.
 더 이상 쓰지 않는 대표 관리자는 잠근다.

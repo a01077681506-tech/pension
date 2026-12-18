@@ -2,7 +2,7 @@ package com.mapdashboard.live;
 
 import com.mapdashboard.auth.LoginUser;
 import com.mapdashboard.live.LiveEvents.AccountDisabled;
-import com.mapdashboard.live.LiveEvents.PartTimersLocked;
+import com.mapdashboard.live.LiveEvents.WorkersLoggedOut;
 import com.mapdashboard.live.LiveEvents.RoomChanged;
 import com.mapdashboard.live.LiveEvents.RoomDeleted;
 import com.mapdashboard.place.PlaceRepository;
@@ -80,8 +80,8 @@ public class LiveHub {
     }
 
     @TransactionalEventListener
-    public void on(PartTimersLocked e) {
-        disconnect(s -> s.teamId().equals(e.teamId()) && s.role() == Role.PART_TIMER);
+    public void on(WorkersLoggedOut e) {
+        disconnect(s -> s.teamId().equals(e.teamId()) && s.role() != Role.ADMIN);
     }
 
     /** 25초마다 빈 신호를 보낸다: 중간 장비가 "조용한 연결"을 끊지 않게 + 이미 끊긴 연결을 찾아 치우기 */
