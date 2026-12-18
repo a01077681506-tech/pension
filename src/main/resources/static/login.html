@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그인 - 청소 현황 지도</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login-page">
+  <form id="login-form" class="login-box" autocomplete="on">
+    <h1>청소 현황 지도</h1>
+    <label>아이디
+      <input id="username" name="username" autocomplete="username" required autofocus>
+    </label>
+    <label>비밀번호
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="login-error" class="login-error" role="alert" hidden></p>
+    <button type="submit">로그인</button>
+  </form>
+
+  <script>
+    // 쿠키에서 값 하나 꺼내기 (CSRF 토큰을 읽을 때 쓴다)
+    function readCookie(name) {
+      const found = document.cookie.split('; ').find(c => c.startsWith(name + '='));
+      return found ? decodeURIComponent(found.substring(name.length + 1)) : null;
+    }
+
+    const form = document.getElementById('login-form');
+    const errorBox = document.getElementById('login-error');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();   // 폼의 기본 동작(페이지 이동) 대신 JS 로 보낸다
+      errorBox.hidden = true;
+      const button = form.querySelector('button');
+      button.disabled = true;   // 두 번 눌러 두 번 보내지 않게
+
+      try {
+        // CSRF 토큰을 아직 받지 않았으면 먼저 받는다 (서버가 XSRF-TOKEN 쿠키를 넣어 준다)
+        if (!readCookie('XSRF-TOKEN')) await fetch('/api/csrf');
+
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'X-XSRF-TOKEN': readCookie('XSRF-TOKEN') || '' },
+          // URLSearchParams: 폼과 같은 형식(username=..&password=..)으로 보낸다. 한글도 알아서 인코딩된다
+          body: new URLSearchParams({
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+          }),
+        });
+
+        if (response.ok) {
+          location.replace('/');   // replace: 뒤로 가기를 눌러도 로그인 화면으로 돌아오지 않게
+          return;
+        }
+        let message = '로그인하지 못했습니다. (' + response.status + ')';
+        try { message = (await response.json()).message || message; } catch { /* JSON 이 아니면 기본 메시지 */ }
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+      } catch {
+        errorBox.textContent = '서버에 연결할 수 없습니다.';
+        errorBox.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

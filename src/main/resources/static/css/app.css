@@ -1,0 +1,443 @@
+/* 화면 전체를 쓰도록 기본 여백 제거 */
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+
+/* 세로 방향으로 [상단바][지도] 배치 */
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 상단바 ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #1f2937;
+  color: #fff;
+  /* 검색 결과 목록이 지도 위로 겹쳐 보이도록 지도보다 위에 쌓는다 */
+  position: relative;
+  z-index: 1000;
+}
+
+.title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- 검색 ---------- */
+.search {
+  position: relative;      /* 결과 목록을 이 박스 기준으로 띄우기 위함 */
+  display: flex;
+  flex: 1;
+  max-width: 480px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px 0 0 6px;
+  font-size: 16px;         /* 16px 미만이면 아이폰이 입력할 때 화면을 자동 확대한다 */
+}
+
+.search button {
+  padding: 0 14px;
+  border: none;
+  border-radius: 0 6px 6px 0;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  color: #111;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.search-results li {
+  padding: 10px 12px;
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+}
+
+.search-results li:hover {
+  background: #f3f4f6;
+}
+
+.search-results .kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e5e7eb;
+  font-size: 12px;
+}
+
+.search-results .sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.search-results .empty {
+  color: #6b7280;
+  cursor: default;
+}
+
+/* 좁은 화면(휴대폰)에서는 제목을 숨겨 검색창을 넓게 */
+@media (max-width: 480px) {
+  .title { display: none; }
+}
+
+/* ---------- 숙소 선택 막대 ---------- */
+.placebar {
+  display: flex;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #f3f4f6;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.placebar select {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 16px;   /* 아이폰 자동 확대 방지 */
+}
+
+.placebar button {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.placebar button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.placebar button.danger {
+  color: #dc2626;
+}
+
+/* ---------- 지도 ---------- */
+/* 지도는 남은 공간을 전부 차지 (Leaflet 은 높이가 있어야 그려진다) */
+#map {
+  flex: 1;
+}
+
+/* ---------- 그림판 ---------- */
+/* 오른쪽 아래 떠 있는 버튼 (FAB: Floating Action Button) */
+.fab {
+  position: absolute;
+  right: 16px;
+  bottom: 28px;
+  z-index: 1000;           /* Leaflet 지도 그림(400)·컨트롤(800)보다 위 */
+  padding: 14px 18px;
+  border: none;
+  border-radius: 28px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+  cursor: pointer;
+}
+
+/* 그리기·수정 중 위쪽 안내 띠 */
+.hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);   /* 가운데 정렬 */
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 100px);
+  padding: 8px 8px 8px 14px;
+  border-radius: 8px;
+  background: rgba(17, 24, 39, .9);
+  color: #fff;
+  font-size: 14px;
+}
+
+.hint button {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* hidden 속성이 display:flex 에 덮이지 않도록 확실히 숨김 */
+[hidden] {
+  display: none !important;
+}
+
+/* 네모 가운데 항상 보이는 호실 이름표 (Leaflet 기본 말풍선 모양을 지우고 글자만) */
+.room-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;   /* 위성사진 위에서도 잘 읽히게 테두리 효과 */
+}
+
+.room-label::before {
+  display: none;   /* 말풍선 꼬리 제거 */
+}
+
+/* 호실 관리 팝업 */
+.room-title {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.room-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.room-actions button {
+  padding: 8px 10px;       /* 손가락으로 누르기 쉬운 크기 */
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.room-actions button.danger {
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+/* ---------- 청소 상태: 팝업 ---------- */
+.room-current {
+  margin: -4px 0 8px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+/* 상태 버튼: 여러 개를 줄바꿈하며 나열 */
+.status-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.status-buttons button {
+  padding: 8px 10px;              /* 현장에서 장갑 낀 손가락으로도 누르기 쉬운 크기 */
+  border: 2px solid #d1d5db;      /* 테두리 색은 JS 가 상태 색으로 칠한다 */
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-buttons button.active {   /* 지금 상태: 상태 색으로 꽉 채움 */
+  color: #fff;
+  text-shadow: 0 0 2px rgba(0, 0, 0, .6);
+}
+
+.status-date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  font-size: 12px;
+}
+
+.status-date input {
+  padding: 6px;
+  font-size: 16px;   /* 아이폰 자동 확대 방지 */
+}
+
+/* ---------- 청소 상태: 진행률 패널 (지도 왼쪽 아래) ---------- */
+.progress-box {
+  min-width: 180px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  font-size: 12px;
+}
+
+.progress-head {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.progress-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #e5e7eb;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.progress-bar div {
+  height: 100%;
+  background: #22c55e;
+  transition: width .3s;   /* 진행률이 바뀔 때 부드럽게 늘어나게 */
+}
+
+.progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.progress-legend i {          /* 상태 색 동그라미 */
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 3px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+/* ---------- 계정 (상단바 오른쪽) ---------- */
+.account {
+  margin-left: auto;        /* 오른쪽 끝으로 밀기 */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ---------- 로그인 화면 ---------- */
+.login-page {
+  align-items: center;
+  justify-content: center;
+  background: #f3f4f6;
+}
+
+.login-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, 90vw);
+  padding: 24px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .1);
+}
+
+.login-box h1 { margin: 0 0 8px; font-size: 20px; text-align: center; }
+.login-box label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.login-box input { padding: 10px; font-size: 16px; border: 1px solid #d1d5db; border-radius: 6px; }  /* 16px: 아이폰에서 입력할 때 화면이 확대되지 않게 */
+.login-box button { padding: 12px; font-size: 16px; border: 0; border-radius: 6px; background: #1f2937; color: #fff; }
+.login-error { margin: 0; color: #dc2626; font-size: 14px; }
+
+/* ---------- 계정 관리 창 ---------- */
+.accounts {
+  width: min(480px, 94vw);
+  max-height: 90vh;
+  padding: 16px;
+  border: 0;
+  border-radius: 8px;
+}
+.accounts::backdrop { background: rgba(0, 0, 0, .4); }   /* 창 뒤를 어둡게 */
+.accounts-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.worker-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.worker-list li { padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+.worker-list li.locked { color: #6b7280; }
+.worker-list small { color: #6b7280; }
+.worker-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 2px solid #e5e7eb; }
+.worker-form label { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.worker-form input, .worker-form select { padding: 8px; font-size: 16px; }
+.worker-form fieldset label { flex-direction: row; align-items: center; gap: 6px; }
+.form-buttons { display: flex; gap: 8px; }
+
+.room-actions button.primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+/* ---------- 잠김/풀림 스위치 (알바 계정) ---------- */
+.lock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lock-toggle input {               /* 기본 체크 상자를 알약 모양 스위치로 */
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: #9ca3af;              /* 꺼짐 = 잠김 (회색) */
+  transition: background .2s;
+  cursor: pointer;
+}
+.lock-toggle input::after {        /* 움직이는 동그라미 */
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left .2s;
+}
+.lock-toggle input:checked { background: #22c55e; }          /* 켜짐 = 풀림 (초록) */
+.lock-toggle input:checked::after { left: 21px; }
+
+/* ---------- 호실 이력 창 ---------- */
+.history-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.history-list li { padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+.history-list small { color: #6b7280; }
+.history-list i {                 /* 상태 색 동그라미 */
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}

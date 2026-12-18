@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <!-- 모바일에서 화면이 축소되어 보이지 않도록, 기기 폭에 맞춰 표시 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>청소 현황 지도</title>
+
+  <!-- Leaflet: 지도 라이브러리 (CSS + JS). CDN 에서 바로 불러온다 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Leaflet-Geoman: 지도 위에 도형을 그리고 수정하는 플러그인 (Leaflet 다음에 불러야 한다) -->
+  <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+  <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.js"></script>
+
+  <!-- 우리가 만든 스타일 -->
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="title">청소 현황 지도</span>
+
+    <!-- 검색창: form 으로 감싸면 엔터 키로도 검색된다 -->
+    <form id="search-form" class="search" autocomplete="off">
+      <input id="search-input" type="search" placeholder="주소·지번·장소 검색" minlength="2" required>
+      <button type="submit">검색</button>
+      <!-- 검색 결과 목록이 들어갈 자리 (처음엔 숨김) -->
+      <ul id="search-results" class="search-results" hidden></ul>
+    </form>
+
+    <!-- 로그인한 사람 이름과 로그아웃 -->
+    <span class="account">
+      <span id="me-name"></span>
+      <button id="accounts-button" type="button" hidden>계정</button>
+      <button id="my-password-button" type="button">비밀번호 변경</button>
+      <button id="logout" type="button">로그아웃</button>
+    </span>
+  </header>
+
+  <!-- 숙소 선택 막대 -->
+  <nav class="placebar">
+    <select id="place-select" aria-label="숙소 선택"></select>
+    <button id="place-fit" type="button" title="이 숙소의 호실 전체 보기">🎯</button>
+    <button id="place-reset" type="button" title="청소 중·완료를 모두 청소 전으로">↺ 초기화</button>
+    <button id="place-add" type="button">＋ 숙소</button>
+    <button id="place-rename" type="button">이름변경</button>
+    <button id="place-delete" type="button" class="danger">삭제</button>
+  </nav>
+
+  <!-- 지도가 그려질 자리 -->
+  <div id="map">
+    <!-- 그리기·수정 중일 때 위쪽에 뜨는 안내 띠 -->
+    <div id="hint" class="hint" hidden>
+      <span id="hint-text"></span>
+      <button id="hint-button" type="button"></button>
+    </div>
+
+    <!-- 오른쪽 아래 떠 있는 버튼 -->
+    <button id="draw-button" class="fab" type="button">＋ 호실 그리기</button>
+  </div>
+
+  <!-- 계정 관리 창 (관리자 전용). <dialog>: 브라우저가 기본 제공하는 팝업 창 -->
+  <dialog id="accounts-dialog" class="accounts">
+    <div class="accounts-head">
+      <b>계정 관리</b>
+      <button id="accounts-close" type="button">닫기</button>
+    </div>
+
+    <ul id="worker-list" class="worker-list"></ul>
+    <button id="worker-add" type="button">＋ 계정 추가</button>
+
+    <form id="worker-form" class="worker-form" hidden>
+      <b id="worker-form-title"></b>
+      <label>아이디 <input id="worker-username" autocomplete="off" required></label>
+      <label>이름 <input id="worker-name" autocomplete="off" required></label>
+      <!-- 새로 만들 때만. 바꿀 때는 목록의 "비밀번호 변경" -->
+      <label id="worker-password-row">비밀번호 (4자 이상)
+        <input id="worker-password" type="text" autocomplete="off" minlength="4">
+      </label>
+      <label>역할
+        <select id="worker-role">
+          <option value="CLEANER">청소부</option>
+          <option value="PART_TIMER">알바 (초기화하면 잠김)</option>
+          <option value="ADMIN">관리자 (같은 숙소를 함께 관리)</option>
+        </select>
+      </label>
+      <fieldset id="worker-places-field">
+        <legend>배정 숙소</legend>
+        <div id="worker-places"></div>
+      </fieldset>
+      <div class="form-buttons">
+        <button type="submit">저장</button>
+        <button id="worker-cancel" type="button">취소</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 호실 상태 이력 창 (누구나: 볼 수 있는 호실이면) -->
+  <dialog id="history-dialog" class="accounts">
+    <div class="accounts-head">
+      <b id="history-title"></b>
+      <button id="history-close" type="button">닫기</button>
+    </div>
+    <ul id="history-list" class="history-list"></ul>
+  </dialog>
+
+  <!-- 내 비밀번호 바꾸기 창 (누구나) -->
+  <dialog id="my-password-dialog" class="accounts">
+    <form id="my-password-form" class="worker-form">
+      <b>비밀번호 변경</b>
+      <label>지금 비밀번호 <input id="my-current" type="password" autocomplete="current-password" required></label>
+      <label>새 비밀번호 (4자 이상) <input id="my-new" type="password" autocomplete="new-password" minlength="4" required></label>
+      <label>새 비밀번호 한 번 더 <input id="my-new2" type="password" autocomplete="new-password" minlength="4" required></label>
+      <div class="form-buttons">
+        <button type="submit">바꾸기</button>
+        <button id="my-password-cancel" type="button">취소</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 우리가 만든 스크립트 (맨 마지막에 불러야 위의 요소들을 찾을 수 있다) -->
+  <script src="/js/app.js"></script>
+</body>
+</html>
